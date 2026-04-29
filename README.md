@@ -1,2 +1,90 @@
 # XENOVOID
-XENOVOID is an ESP32-based Wi-Fi and Bluetooth pentesting tool with a built-in web interface. Creates its own access point, controlled entirely through a browser. Features: Wi-Fi bruteforce via wordlist, beacon flood with fake SSIDs, BLE device scanning, and Bluetooth HID emulation (keyboard + mouse).
+
+> **RU:** XENOVOID - это прошивка для ESP32, превращающая девайс в портативный инструмент для тестирования беспроводных сетей. Поднимает собственную точку доступа, через которую открывается веб-панель управления. Умеет перебирать пароли Wi-Fi по словарю, спамить эфир фейковыми точками доступа через beacon flood, сканировать BLE-устройства поблизости и прикидываться Bluetooth-клавиатурой/мышью для любого устройства в радиусе.
+
+> **EN:** XENOVOID is an ESP32 firmware that turns the chip into a portable wireless pentesting tool. It spins
+
+---
+
+## Возможности
+
+| Модуль | Описание |
+|---|---|
+| **Wi-Fi Bruteforce** | Перебор паролей к выбранной точке доступа по загруженному wordlist'у |
+| **Beacon Flood** | Спам фейковыми beacon-фреймами (кастомный SSID, кол-во, канал) |
+| **BLE Scanner** | Сканирование BLE-устройств через NimBLE с кешированием |
+| **BLE HID** | Эмуляция Bluetooth клавиатуры и мыши (ввод текста, шорткаты, мышь) |
+| **Web UI** | Веб-панель управления, встроенная прямо в прошивку |
+
+---
+
+## Подключение
+
+После прошивки ESP32 поднимает точку доступа:
+
+- **SSID:** `XENOVOID`
+- **Пароль:** `VSZ6661997`
+- **Веб-панель:** [http://10.6.6.6](http://10.6.6.6)
+
+---
+
+## Зависимости
+
+Установить через Arduino Library Manager или вручную:
+
+| Библиотека | Источник |
+|---|---|
+| `NimBLE-Arduino` | Arduino Library Manager |
+| `ESP32-BLE-Keyboard` | https://github.com/T-vK/ESP32-BLE-Keyboard |
+| `ESP32-BLE-Mouse` | https://github.com/T-vK/ESP32-BLE-Mouse |
+| `ArduinoJson` | Arduino Library Manager |
+
+Плата: **ESP32** (esp32 by Espressif, через Boards Manager).
+
+---
+
+## Сборка и прошивка
+
+1. Открыть `main/xenovoid.ino` в Arduino IDE
+2. Выбрать плату: `ESP32 Dev Module`
+3. Убедиться, что все зависимости установлены
+4. Загрузить на плату
+
+> Веб-ресурсы (HTML, CSS, JS) уже вкомпилированы в прошивку через заголовочные файлы (`index_html.h`, `style_css.h`, `app_js.h`). При изменении веб-части нужно регенерировать соответствующие `.h` файлы.
+
+---
+
+## Структура проекта
+
+```
+main/
+├── xenovoid.ino          # Точка входа (Arduino sketch)
+├── logo_asset.h          # Логотип в бинарном виде
+├── src/
+│   ├── main.cpp / .h     # Инициализация, setup(), loop()
+│   ├── beacon.cpp / .h   # Beacon flood (raw Wi-Fi frames)
+│   ├── bruteforce.cpp / .h # Wi-Fi bruteforce + AP-guard
+│   ├── scanner.cpp / .h  # BLE сканирование (NimBLE)
+│   ├── blehid.cpp / .h   # BLE HID менеджер
+│   ├── hidpanel.cpp / .h # HTTP-обработчики для BLE HID
+│   └── webserver.cpp / .h# Встроенный HTTP-сервер
+└── web/
+    ├── index.html
+    ├── style.css
+    ├── app.js
+    └── *.h               # Скомпилированные версии веб-файлов
+```
+
+---
+
+## Примечания
+
+- BLE-сканер (NimBLE) и BLE HID **не могут работать одновременно** - они конфликтуют на уровне BLE-стека. В прошивке сканер отключён при активном HID-режиме.
+- Beacon flood имеет приоритет в `loop()` - bruteforce при активном флуде вызывается реже (раз в 10 итераций), чтобы не тормозить отправку фреймов.
+- AP-guard блокирует подключение второго клиента к точке доступа XENOVOID - слот один, лишних деаутентифицирует.
+
+---
+
+## Дисклеймер
+
+Только для тестирования собственных устройств и сетей, либо при наличии явного разрешения. Автор не несёт ответственности за то, как ты этим пользуешься.
